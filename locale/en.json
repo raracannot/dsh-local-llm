@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Qwen4 control",
+    "description": "Shows the local Qwen4 (Strata) server in the right Sidebar and switches its 256K/512K/1M context tier. Switching restarts the server, which takes about 30-50 seconds.",
+    "detail": "docs/DETAIL.md"
+  }
+}

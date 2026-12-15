@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Local model control">
+  <rect x="9" y="11" width="46" height="42" rx="9" fill="#12314f"/>
+  <rect x="17" y="19" width="30" height="5" rx="2.5" fill="#4aa3e0"/>
+  <rect x="17" y="28" width="22" height="5" rx="2.5" fill="#79bde9"/>
+  <rect x="17" y="37" width="14" height="5" rx="2.5" fill="#aed6f2"/>
+  <circle cx="46" cy="42" r="3.5" fill="#2ea043"/>
+</svg>

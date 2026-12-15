@@ -1,0 +1,69 @@
+# Configuration for the dsh-local-llm bundle.
+#
+# Every key below is optional; the plugin's own defaults are used for anything
+# left out. The values here describe the setup this project was written
+# against (Strata + Qwen4-35B-A3B on a 12 GB card), so a different engine or
+# model only needs its own `command`, `launchArgs` and `tiers`.
+- insert:
+    - id: local-llm
+      name: dsh-local-llm
+      config:
+        # Loopback port the Client panel calls. Keep it on 127.0.0.1.
+        controlPort: 8096
+
+        # The model server's OpenAI-compatible base URL.
+        endpoint: http://127.0.0.1:8095/v1
+        model: qwen4-35b-a3b-ud-iq4_xs
+
+        # Empty finds %LOCALAPPDATA%\Strata\terminal\current\bin\strata.cmd.
+        command: ''
+        dataDir: D:\Strata-data
+
+        # `{context}`, `{model}`, `{port}` and `{dataDir}` are substituted.
+        launchArgs:
+          - launch
+          - --family
+          - qwen4-35b-a3b
+          - --model
+          - '{model}'
+          - --context
+          - '{context}'
+          - --vision
+          - on
+          - --mtp
+          - 'off'
+          - --effort
+          - high
+          - --parallel
+          - '1'
+          - --access
+          - local
+          - --port
+          - '8095'
+          - --data-dir
+          - '{dataDir}'
+          - --feed
+          - https://gh-proxy.org/https://github.com/Niko1221/Strata/releases/latest/download
+          - --yes
+          - --no-tui
+          - --set
+          - prefill=16384
+        stopArgs: [launch, --stop]
+
+        env:
+          HF_ENDPOINT: https://hf-mirror.com
+
+        defaultTier: 256k
+        tiers:
+          256k:
+            context: 256k
+            label: 256K
+            note: 'Daily agent use: 75 s prefill per 64K, ~76 tok/s decode'
+          512k:
+            context: 512k
+            label: 512K
+            note: 'Long documents: ~3 min to first token, ~70 tok/s'
+          1m:
+            context: 1m
+            label: 1M
+            note: 'One-off bulk read: 8.2 min to first token, ~57 tok/s, 9.8 GB RAM left'
