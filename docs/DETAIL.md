@@ -67,3 +67,18 @@ The bundle patch (`cordis.patch.yml`) carries the settings. Every key is optiona
   authentication. Do not bind it beyond `127.0.0.1`.
 - Starting a different model family or changing the launch flags is a configuration edit,
   not a panel control.
+
+
+## Multiple builds
+
+When `models` lists more than one build, the panel shows a row of **模型** buttons. Selecting one
+stops the current server and starts the selected build (`POST /select-model`). A build is either
+`mode: launch` (a `strata launch` line, e.g. the official UD-IQ4_XS) or `mode: profile` (a saved
+Strata run config JSON launched with `strata serve --profile <json>` — used for builds such as
+SC117 abliterated that live as a custom run config). Tier buttons apply to the active build:
+launch builds substitute `{context}`; profile builds rewrite `--max-context` in the run config.
+Switching a model, like switching a tier, is a restart (~30–50 s).
+
+Note for custom Qwen4 profiles: the Strata serve layer decides whether the engine reads images
+from the run config's `model_name` (`build_of_model_name`); a custom name it cannot parse makes it
+strip `--vision`. Using a recognised GGUF build name (e.g. `qwen4-35b-a3b-ud-iq4_xs`) keeps vision.

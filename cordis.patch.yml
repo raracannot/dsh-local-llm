@@ -1,69 +1,44 @@
 # Configuration for the dsh-local-llm bundle.
 #
-# Every key below is optional; the plugin's own defaults are used for anything
-# left out. The values here describe the setup this project was written
-# against (Strata + Qwen4-35B-A3B on a 12 GB card), so a different engine or
-# model only needs its own `command`, `launchArgs` and `tiers`.
+# `models` is a dictionary of Qwen4 builds the panel can switch between. Each
+# entry can be either:
+#   mode: launch   a `strata launch` build (default) — needs launchArgs/stopArgs
+#   mode: profile  a saved Strata run config JSON driven by `strata serve`
+#                  (profile: <path>); the tier is applied by rewriting
+#                  `--max-context` in that JSON.
+#
+# `{context}` `{model}` (launch model name, e.g. ud-iq4_xs) `{port}`
+# `{dataDir}` `{profile}` are substituted.
 - insert:
     - id: local-llm
       name: dsh-local-llm
       config:
-        # Loopback port the Client panel calls. Keep it on 127.0.0.1.
         controlPort: 8096
-
-        # The model server's OpenAI-compatible base URL.
         endpoint: http://127.0.0.1:8095/v1
-        model: qwen4-35b-a3b-ud-iq4_xs
-
-        # Empty finds %LOCALAPPDATA%\Strata\terminal\current\bin\strata.cmd.
-        command: ''
-        dataDir: D:\Strata-data
-
-        # `{context}`, `{model}`, `{port}` and `{dataDir}` are substituted.
-        launchArgs:
-          - launch
-          - --family
-          - qwen4-35b-a3b
-          - --model
-          - '{model}'
-          - --context
-          - '{context}'
-          - --vision
-          - on
-          - --mtp
-          - 'off'
-          - --effort
-          - high
-          - --parallel
-          - '1'
-          - --access
-          - local
-          - --port
-          - '8095'
-          - --data-dir
-          - '{dataDir}'
-          - --feed
-          - https://gh-proxy.org/https://github.com/Niko1221/Strata/releases/latest/download
-          - --yes
-          - --no-tui
-          - --set
-          - prefill=16384
-        stopArgs: [launch, --stop]
-
+        defaultTier: 256k
+        defaultModel: official
         env:
           HF_ENDPOINT: https://hf-mirror.com
-
-        defaultTier: 256k
-        tiers:
-          256k:
-            context: 256k
-            label: 256K
-            note: 'Daily agent use: 75 s prefill per 64K, ~76 tok/s decode'
-          512k:
-            context: 512k
-            label: 512K
-            note: 'Long documents: ~3 min to first token, ~70 tok/s'
-          1m:
-            context: 1m
-            label: 1M
-            note: 'One-off bulk read: 8.2 min to first token, ~57 tok/s, 9.8 GB RAM left'
+        models:
+          official:
+            label: Qwen4 official
+            model: qwen4-35b-a3b-ud-iq4_xs
+            launchModel: ud-iq4_xs
+            mode: launch
+            dataDir: D:\Strata-data
+            stopArgs: [launch, --stop]
+            defaultTier: 256k
+            tiers:
+              256k: { context: 256k, label: 256K, note: 'Daily agent use' }
+              512k: { context: 512k, label: 512K, note: 'Long documents' }
+              1m: { context: 1m, label: 1M, note: 'One-off bulk read' }
+          sc117:
+            label: SC117 abliterated
+            model: qwen4-35b-a3b-ud-iq4_xs
+            mode: profile
+            profile: 'C:\Users\ray\AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-sc117-abliterated-iq4-xs.json'
+            defaultTier: 256k
+            tiers:
+              256k: { context: 256k, contextTokens: 262144, label: 256K, note: 'SC117 abliterated, 256K' }
+              512k: { context: 512k, contextTokens: 524288, label: 512K, note: 'SC117 abliterated, 512K' }
+              1m: { context: 1m, contextTokens: 1048576, label: 1M, note: 'SC117 abliterated, 1M' }

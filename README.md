@@ -76,17 +76,22 @@ Edit the bundle's `cordis.patch.yml`. Every key is optional.
 |---|---|---|
 | `controlPort` | `8096` | Loopback port the panel calls |
 | `endpoint` | `http://127.0.0.1:8095/v1` | The model server's OpenAI-compatible base URL |
-| `model` | `qwen4-35b-a3b-ud-iq4_xs` | Model id shown by the panel and used in `{model}` |
+| `models` | one `official` entry | **Switchable builds.** A dictionary; each entry has `label`, `model` (API model id), `mode` (`launch` default, or `profile`), plus `launchModel`/`launchArgs`/`stopArgs`/`dataDir` for `launch` mode, or `profile` (a saved Strata run config JSON) for `profile` mode. In profile mode a tier rewrites `--max-context` in that JSON (a `.dsh-backup` is kept on first use) |
 | `command` | auto-detect | Executable or `.cmd` shim to run; empty finds Strata's portable install |
-| `launchArgs` | Strata line | Arguments for a launch; `{context}` `{model}` `{port}` `{dataDir}` are substituted |
+| `launchArgs` | Strata line | Arguments for a launch; `{context}` `{model}` `{port}` `{dataDir}` are substituted (`{model}` is `launchModel` when set) |
 | `stopArgs` | `[launch, --stop]` | Arguments that stop the server |
 | `env` | `HF_ENDPOINT=…` | Extra environment for every spawn |
 | `dataDir` | `D:\Strata-data` | Model/prepared-file folder, substituted into `{dataDir}` |
-| `defaultTier` | `256k` | Tier shown before the first switch |
+| `defaultTier` / `defaultModel` | `256k` / first key | What the panel shows before the first switch |
 | `tiers` | 256k / 512k / 1m | Tier table: each key gets a `context`, `label`, `note` |
 | `startTimeoutMs` | `300000` | Give up on a launch after this long |
 | `stopTimeoutMs` | `90000` | Give up on a stop after this long |
 | `readyTimeoutMs` | `60000` | Wait this long for the endpoint after a launch |
+
+Switching models (`POST /select-model`) stops the current server and starts the selected
+build, keeping the current tier name when that build has it. `mode: launch` builds stop via
+`stopArgs`; `mode: profile` builds are spawned as `strata serve --profile <json>` and stop by
+killing the process tree (fallback: whatever listens on the control port).
 
 ## Measured tiers (reference)
 

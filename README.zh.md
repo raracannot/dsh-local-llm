@@ -62,6 +62,7 @@ Plugins > Add plugin > local directory
 | 键 | 默认值 | 含义 |
 |---|---|---|
 | `controlPort` | `8096` | 面板调用的回环端口 |
+| `models` | 一个 `official` | **可切换的构建。** 字典；每项 `label`、`model`（API 模型 id）、`mode`（默认 `launch`，或 `profile`）。`launch` 模式用 `launchModel`/`launchArgs`/`stopArgs`/`dataDir`；`profile` 模式用 `profile`（Strata 运行配置 JSON），切档改写其中 `--max-context`（首次留下 `.dsh-backup`） |
 | `endpoint` | `http://127.0.0.1:8095/v1` | 模型服务的 OpenAI 兼容地址 |
 | `model` | `qwen4-35b-a3b-ud-iq4_xs` | 面板显示的模型名，也是 `{model}` 的替换值 |
 | `command` | 自动探测 | 要运行的可执行文件或 `.cmd`；留空则找 Strata 便携安装位置 |
@@ -69,11 +70,13 @@ Plugins > Add plugin > local directory
 | `stopArgs` | `[launch, --stop]` | 停止服务的参数 |
 | `env` | `HF_ENDPOINT=…` | 每次启动附加的环境变量 |
 | `dataDir` | `D:\Strata-data` | 模型/准备文件目录，替换 `{dataDir}` |
-| `defaultTier` | `256k` | 首次切换前显示的档位 |
+| `defaultTier` / `defaultModel` | `256k` / 第一个键 | 首次切换前显示的档位 / 模型 |
 | `tiers` | 256k / 512k / 1m | 档位表：每个键含 `context`、`label`、`note` |
 | `startTimeoutMs` | `300000` | 启动超时 |
 | `stopTimeoutMs` | `90000` | 停止超时 |
 | `readyTimeoutMs` | `60000` | 启动后等待端点应答的时长 |
+
+切换模型（`POST /select-model`）会停掉当前服务再启动所选构建，若新构建也有当前档位名则沿用。`mode: launch` 通过 `stopArgs` 停止（`strata launch --stop`）；`mode: profile` 以 `strata serve --profile <json>` 后台启动，停止时杀进程树（兜底：杀掉控制端口上的监听进程）。
 
 ## 实测档位（参考）
 

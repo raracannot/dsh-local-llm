@@ -1,6 +1,7 @@
 /**
- * Client half of dsh-local-llm: a right-Sidebar tab that shows the local Qwen4
- * server's state, switches its context tier, and starts/stops/restarts it.
+ * Client half of dsh-local-llm: a right-Sidebar tab that shows the local
+ * Qwen4 server's state, switches between configured models, switches the
+ * context tier, and starts/stops/restarts the server.
  *
  * The panel talks to the Host half's loopback control server (127.0.0.1:8096);
  * it never spawns processes itself.
@@ -32,6 +33,13 @@ window.__ModuleLoader__.load({
       .dllm-tier-label { font-weight: 600; }
       .dllm-tier-note { color: var(--dsw-alias-text-secondary, #666); font-size: 11px; margin-top: 2px; }
       .dllm-confirm { color: var(--dsw-alias-danger, #d1242f); font-size: 11px; }
+      .dllm-models { display: flex; flex-wrap: wrap; gap: 6px; }
+      .dllm-model { flex: 1 1 0; min-width: 90px; border: 1px solid var(--dsw-alias-border, rgba(0,0,0,.14));
+        border-radius: 8px; padding: 7px 6px; cursor: pointer; background: transparent; color: inherit;
+        font: inherit; font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .dllm-model:hover { border-color: var(--dsw-alias-accent, #247bbf); }
+      .dllm-model[data-active="true"] { border-color: var(--dsw-alias-accent, #247bbf); background: var(--dsw-alias-bg-elevated, rgba(36,123,191,.08)); font-weight: 600; }
+      .dllm-model[disabled] { opacity: .55; cursor: not-allowed; }
       .dllm-actions { display: flex; gap: 6px; }
       .dllm-act { flex: 1 1 0; min-width: 0; border: 1px solid var(--dsw-alias-border, rgba(0,0,0,.14));
         border-radius: 8px; padding: 7px 4px; cursor: pointer; background: transparent; color: inherit;
@@ -84,6 +92,8 @@ window.__ModuleLoader__.load({
       const busy = phase === 'starting' || phase === 'stopping' || pending !== ''
       const tiers = status && status.tiers ? status.tiers : {}
       const activeTier = status ? status.tier : ''
+      const models = status && Array.isArray(status.models) ? status.models : []
+      const activeModel = status ? (status.modelKey || status.model) : ''
       const dotClass = busy ? 'wait' : up ? 'ok' : 'bad'
 
       const doSwitch = async (tier) => {
@@ -104,7 +114,20 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // Restart reuses /stop + /start so the Host half needs no new route.
+      const doSelectModel = async (key) => {
+        if (key === activeModel) return
+        setPending('model:' + key)
+        setActionErr('')
+        try {
+          const json = await post('/select-model', { model: key })
+          if (!json.ok) setActionErr(json.error || '切换模型失败')
+        } catch (e) {
+          setActionErr(String(e))
+        } finally {
+          setPending('')
+        }
+      }
+
       const runAction = async (kind) => {
         setPending(kind)
         setActionErr('')
@@ -146,6 +169,24 @@ window.__ModuleLoader__.load({
         ),
       )
 
+      const modelButtons = models.length > 1
+        ? [
+            h('div', { className: 'dllm-section', key: 'sec' }, '模型'),
+            h('div', { className: 'dllm-models', key: 'models' },
+              models.map((m) =>
+                h('button', {
+                  key: m.key,
+                  className: 'dllm-model',
+                  'data-active': String(m.key === activeModel),
+                  disabled: busy,
+                  title: m.model,
+                  onClick: () => doSelectModel(m.key),
+                }, pending === 'model:' + m.key ? '切换中…' : (m.label || m.key)),
+              ),
+            ),
+          ]
+        : []
+
       const act = (label, kind, extra) =>
         h('button', {
           className: 'dllm-act' + (extra || ''),
@@ -158,12 +199,13 @@ window.__ModuleLoader__.load({
         h('style', null, css),
         h('div', { className: 'dllm-head' },
           h('span', { className: 'dllm-dot ' + dotClass }),
-          h('span', null, '本地 Qwen4-35B'),
+          h('span', null, status ? (status.modelLabel || '本地 Qwen4') : '本地 Qwen4'),
         ),
         h('div', { className: 'dllm-meta' },
-          status ? `${status.model} · ${status.endpoint}` : '连接控制服务…',
+          status ? `${status.modelId || ''} · ${status.endpoint || ''}` : '连接控制服务…',
           status ? h('div', null, `状态：${phase}${status.state && status.state.detail ? ' · ' + status.state.detail : ''}`) : null,
         ),
+        ...modelButtons,
         h('div', { className: 'dllm-section' }, '服务控制'),
         h('div', { className: 'dllm-actions' },
           act('启用', 'start'),
@@ -175,7 +217,7 @@ window.__ModuleLoader__.load({
         actionErr ? h('div', { className: 'dllm-err' }, actionErr) : null,
         err ? h('div', { className: 'dllm-err' }, err) : null,
         h('div', { className: 'dllm-foot' },
-          '启动/重启约 30–50 秒，期间该模型不可用。关闭会中断正在进行的请求。',
+          '启动/重启/切换模型约 30–50 秒，期间该模型不可用。关闭会中断正在进行的请求。',
         ),
       )
     }
@@ -188,15 +230,12 @@ window.__ModuleLoader__.load({
             id: 'dsh-local-llm',
             kind: 'local-llm',
             title: () => '本地 Qwen4',
-            // Without a guide entry the right Sidebar's "+" never shows: the
-            // strip draws its add control only while the pane holds no guide
-            // tab, and the guide only lists types that registered an entry.
             guide: [
               {
                 id: 'local-llm',
                 order: 15,
                 title: () => '本地 Qwen4',
-                description: () => '启停、重启、切换 256K / 512K / 1M 档位',
+                description: () => '切换模型、启停、重启、切换 256K / 512K / 1M 档位',
               },
             ],
             keepMounted: true,
