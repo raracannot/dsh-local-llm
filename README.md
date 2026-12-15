@@ -159,6 +159,13 @@ endpoint: http://127.0.0.1:8080/v1
 An empty `stopArgs` makes Stop a no-op, so pair it with a process manager or a wrapper
 script that really stops the server.
 
+## For agents
+
+[`AGENTS.md`](AGENTS.md) is written for an AI agent helping a user run a local Qwen:
+what to probe first, which quantization fits which VRAM, the parameter deltas that were
+actually measured, what to install, and the three tests to re-run after any tuning change.
+It exists because several commonly repeated recommendations are wrong on a 12 GB card.
+
 ## Development
 
 | File | Role |
